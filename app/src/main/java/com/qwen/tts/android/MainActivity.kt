@@ -1238,7 +1238,16 @@ private fun VoicesScreen(viewModel: MainViewModel) {
     val state by viewModel.uiState.collectAsState()
     val voices by viewModel.voices.collectAsState()
     val recorderState by viewModel.recorderState.collectAsState()
-    val context = LocalContext.current
+    val context = LocalContext.current    
+val importLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocument()
+) { uri ->
+    if (uri != null) {
+        viewModel.importVoiceAndCreate(uri, voiceName)
+        voiceName = ""
+    }
+}
+
     var voiceName by remember { mutableStateOf("") }
     var hasPermission by remember {
         mutableStateOf(
