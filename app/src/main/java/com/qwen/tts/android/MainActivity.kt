@@ -576,6 +576,82 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
+    
+   fun importVoiceAndCreate(uri: Uri, name: String) {
+    if (_uiState.value.busy || recorderState.value.isRecording) return
+
+    val trimmedName = name.trim().ifBlank {
+        "Voice ${voices.value.size + 1}"
+    }
+
+    viewModelScope.launch {
+        startBusy(status = "Importing audio and creating voice embedding")
+
+        val created = runCatching {
+            withContext(Dispatchers.IO) {
+                val native = ensureEngineLoaded(selectedVariant())
+                val caps = native.getModelCapabilities()
+
+                if (caps?.supportsCloning == false) {
+                    error("The loaded model does not expose a speaker encoder.")
+                }
+
+                val voiceId = "voice-${System.currentTimeMillis()}"
+                val targetDir = File(voiceDir, voiceId).apply { mkdirs() }
+                val reference = File(targetDir, "reference.wav")
+
+                val imported = AudioImporter.importAudio(
+                    getApplication<Application>(),
+                    uri,
+                    reference,
+                )
+
+                val embedding = File(targetDir, "speaker.json")
+
+                if (!native.extractSpeakerEmbedding(
+                        reference.absolutePath,
+                        embedding.absolutePath
+                    )
+                ) {
+                    error(native.getLastError() ?: "Speaker embedding extraction failed")
+                }
+
+                VoiceProfileEntity(
+                    voiceId = voiceId,
+                    name = makeUniqueVoiceName(trimmedName),
+                    referenceWavPath = reference.absolutePath,
+                    speakerEmbeddingPath = embedding.absolutePath,
+                    durationMillis = imported.durationMillis,
+                )
+            }
+        }
+
+        created.fold(
+            onSuccess = { voice ->
+                dao.insertVoice(voice)
+                stopBusyTicker()
+                _uiState.update {
+                    it.copy(
+                        busy = false,
+                        selectedVoiceId = voice.voiceId,
+                        status = "Voice imported",
+                        error = null,
+                    )
+                }
+            },
+            onFailure = { throwable ->
+                stopBusyTicker()
+                _uiState.update {
+                    it.copy(
+                        busy = false,
+                        status = "Import failed",
+                        error = throwable.message ?: "Import failed",
+                    )
+                }
+            },
+        )
+    }
+}
 
     fun cancelVoiceRecording() {
         recorder.cancel()
