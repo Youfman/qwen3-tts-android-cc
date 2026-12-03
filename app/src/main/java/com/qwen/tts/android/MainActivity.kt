@@ -1238,7 +1238,8 @@ private fun VoicesScreen(viewModel: MainViewModel) {
     val state by viewModel.uiState.collectAsState()
     val voices by viewModel.voices.collectAsState()
     val recorderState by viewModel.recorderState.collectAsState()
-    val context = LocalContext.current    
+    val context = LocalContext.current 
+    var voiceName by remember { mutableStateOf("") }  
 val importLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.OpenDocument()
 ) { uri ->
@@ -1248,7 +1249,6 @@ val importLauncher = rememberLauncherForActivityResult(
     }
 }
 
-    var voiceName by remember { mutableStateOf("") }
     var hasPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
