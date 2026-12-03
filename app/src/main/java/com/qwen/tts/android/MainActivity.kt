@@ -1313,6 +1313,16 @@ val importLauncher = rememberLauncherForActivityResult(
                         Text("Cancel")
                     }
                 }
+
+OutlinedButton(
+    onClick = {
+        importLauncher.launch(arrayOf("audio/*"))
+    },
+    enabled = !state.busy && !recorderState.isRecording,
+    modifier = Modifier.fillMaxWidth()
+) {
+    Text("Import audio (MP3 / M4A / WAV)")
+} 
                 if (state.supportsCloning == false) {
                     Text(
                         "The current model does not expose voice cloning capabilities.",
